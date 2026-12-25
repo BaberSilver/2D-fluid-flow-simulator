@@ -5,11 +5,13 @@ module stream_mod
     integer, parameter :: cy(9) = [0,  0, 1, 0, -1, 1, 1, -1, -1]    
     real(dp), parameter :: w(9) = [4.0_dp/9.0_dp, 1.0_dp/9.0_dp, 1.0_dp/9.0_dp, 1.0_dp/9.0_dp,&
         1.0_dp/9.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp]
+    integer, parameter :: nx = 12
+    integer, parameter :: ny = 8
         
     contains
 
     subroutine streamall(f)
-        real(dp), intent(inout) :: f(9,10,10)
+        real(dp), intent(inout) :: f(9,nx,ny)
         integer :: d
         do d = 1, 9
             f(d,:,:) = cshift(f(d,:,:), -cx(d), dim=1)
@@ -40,37 +42,30 @@ module stream_mod
 
     end subroutine collide
 
-    subroutine print_matrix(g)
-        real(dp), intent(in) :: g(10,10)
-        integer :: row
-        do row = 1, 10
-            print '(10F5.1)', g(row,:)
-        end do
-        print *, 'sum =', sum(g)
-    end subroutine print_matrix
 
 end module stream_mod
 program stream
     use stream_mod
     use , intrinsic :: iso_fortran_env, only: dp => real64
     implicit none
-    real(dp) :: f(9,10,10)
-    integer :: i,j,d
-    do d = 1, 9
-        f(d,:,:) = w(d)
+    real(dp) :: f(9,nx,ny)
+    integer :: i,j,direction,step
+    do direction = 1, 9
+        f(direction,:,:) = w(direction)
     end do
     f(:,5,5) = 1.1_dp * w
     print *, "sum of f:", sum(f)
-    do d = 1, 3
+    do step = 1, 3
         call streamall(f)
-        do i = 1, 10
-            do j = 1, 10
+        do i = 1, nx
+            do j = 1, ny
                 call collide(f(:,i,j))
             end do
         end do
-        print '(10F7.3)', sum(f, dim=1)
-        print *,""
+        do j = 1, ny
+            print '(*(F7.3))', sum(f(:,:,j), dim=1)
+        end do
+        print *, "--------------"
     end do
     print *, "sum of f:", sum(f)
-    print '(10F7.3)', sum(f, dim=1)
 end program stream
