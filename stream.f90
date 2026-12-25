@@ -53,6 +53,16 @@ module stream_mod
         end do
     end subroutine bounceback
 
+    subroutine lid(f,rho_wall,u_lid)
+        real(dp), intent(inout) :: f(9)
+        real(dp), intent(in) :: rho_wall, u_lid
+        real(dp) :: temp(9)
+        integer :: d
+        temp = f
+        do d = 1, 9
+            f(d) = temp(opp(d)) + 6 * w(d) * rho_wall * (cx(d)*u_lid)
+        end do
+    end subroutine lid
 
 end module stream_mod
 program stream
@@ -71,7 +81,11 @@ program stream
         do i = 1, nx
             do j = 1, ny
                 if(i == 1 .or. i == nx .or. j == 1 .or. j == ny) then
-                    call bounceback(f(:,i,j))
+                    if(j == ny) then
+                        call lid(f(:,i,j), 1.0_dp, 0.1_dp)
+                    else
+                        call bounceback(f(:,i,j))
+                    end if
                 else
                     call collide(f(:,i,j))
                 end if
