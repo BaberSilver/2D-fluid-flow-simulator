@@ -3,6 +3,7 @@ module stream_mod
     implicit none
     integer, parameter :: cx(9) = [0,  1, 0, -1, 0, 1, -1, -1, 1]
     integer, parameter :: cy(9) = [0,  0, 1, 0, -1, 1, 1, -1, -1]    
+    integer, parameter :: opp(9) = [1, 4, 5, 2, 3, 8, 9, 6, 7]
     real(dp), parameter :: w(9) = [4.0_dp/9.0_dp, 1.0_dp/9.0_dp, 1.0_dp/9.0_dp, 1.0_dp/9.0_dp,&
         1.0_dp/9.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp]
     integer, parameter :: nx = 12
@@ -42,6 +43,16 @@ module stream_mod
 
     end subroutine collide
 
+    subroutine bounceback(f)
+        real(dp), intent(inout) :: f(9)
+        real(dp) :: temp(9)
+        integer :: d
+        temp = f
+        do d = 1, 9
+            f(d) = temp(opp(d))
+        end do
+    end subroutine bounceback
+
 
 end module stream_mod
 program stream
@@ -55,11 +66,15 @@ program stream
     end do
     f(:,5,5) = 1.1_dp * w
     print *, "sum of f:", sum(f)
-    do step = 1, 3
+    do step = 1, 50
         call streamall(f)
         do i = 1, nx
             do j = 1, ny
-                call collide(f(:,i,j))
+                if(i == 1 .or. i == nx .or. j == 1 .or. j == ny) then
+                    call bounceback(f(:,i,j))
+                else
+                    call collide(f(:,i,j))
+                end if
             end do
         end do
         do j = 1, ny
