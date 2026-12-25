@@ -70,13 +70,13 @@ program stream
     use , intrinsic :: iso_fortran_env, only: dp => real64
     implicit none
     real(dp) :: f(9,nx,ny)
-    real(dp) :: cx_row(nx)
+    real(dp) :: ux_row(nx)
     integer :: i,j,direction,step
     do direction = 1, 9
         f(direction,:,:) = w(direction)
     end do
     f(:,5,5) = 1.1_dp * w
-    do step = 1, 50
+    do step = 1, 500
         call streamall(f)
         do i = 1, nx
             do j = 1, ny
@@ -89,14 +89,13 @@ program stream
                 else
                     call collide(f(:,i,j))
                 end if
-                cx_row(i) = sum(cx*f(:,i,j)) / sum(f(:,i,j))
             end do
         end do
     end do
-    print *, "cx_row:", cx_row(2:nx-1)
-    do i = 1, nx
-        do j = ny, 1, -1
-            print '(*(f10.4))', f(:,i,j)
+    do j = ny-1, 2, -1
+        do i = 1, nx
+            ux_row(i) = sum(cx*f(:,i,j)) / sum(f(:,i,j))
         end do
+        print '(*(f10.4))', ux_row(2:nx-1)
     end do
 end program stream
