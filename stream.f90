@@ -70,9 +70,8 @@ program stream
     use , intrinsic :: iso_fortran_env, only: dp => real64
     implicit none
     real(dp) :: f(9,nx,ny)
-    real(dp) :: ux_row(nx), uy_row(ny), rho, ux, uy
+    real(dp) :: rho, ux, uy
     integer :: i,j,direction,step,total_steps,unit
-    unit = 10
     total_steps = 5000
     do direction = 1, 9
         f(direction,:,:) = w(direction)
@@ -94,21 +93,14 @@ program stream
             end do
         end do
     end do
-    do j = ny-1, 2, -1
-        do i = 1, nx
-            ux_row(i) = sum(cx*f(:,i,j)) / sum(f(:,i,j))
-            uy_row(i) = sum(cy*f(:,i,j)) / sum(f(:,i,j))
-        end do
-        print '(*(f10.4))', ux_row(2:nx-1)
-        print '(*(f10.4))', uy_row(2:nx-1)
-    end do
-    open(newunit=unit, file='output.txt', status='replace')
+
+    open(newunit=unit, file='velocity.dat', status='replace')
     do j = 2, ny-1
         do i = 2, nx-1
-            rho = sum(f)
-            ux = sum(cx*f) / rho
-            uy = sum(cy*f) / rho
-            write(unit,*) i, j, rho, ux, uy
+            rho = sum(f(:,i,j))
+            ux = sum(cx*f(:,i,j)) / rho
+            uy = sum(cy*f(:,i,j)) / rho
+            write(unit,*) i, j, ux, uy
         end do
         write(unit,*) ''
     end do
