@@ -36,6 +36,15 @@ gfortran -O3 cylinder.f90 -o cylinder
 
 This runs 20000 time steps, which takes several minutes. While running, it prints each peak it finds in the sideways velocity behind the disc, then the average period and the Strouhal number.
 
+To run the collision step on several threads with OpenMP:
+
+```bash
+gfortran -O3 -fopenmp cylinder.f90 -o cylinder
+OMP_NUM_THREADS=2 ./cylinder
+```
+
+Only the collision step runs in parallel. On my 2-core laptop it gave no clear speed-up.
+
 ### Plot the speed
 
 Start `gnuplot` in the project folder, then:
