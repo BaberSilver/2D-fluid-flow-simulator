@@ -1,3 +1,4 @@
 heat
 stream
-*.modvelocity.dat
+*.mod
+velocity.dat
