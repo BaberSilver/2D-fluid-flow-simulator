@@ -11,19 +11,21 @@ It runs two classic test cases:
 
 ![Speed of the flow past a cylinder at Re = 100, showing a vortex street](docs/cylinder_re100.png)
 
-At `Re = 100` the wake is unsteady and sheds vortices. For comparison, at `Re = 32` it stays straight and steady:
+At `Re = 100` the wake is unsteady and sheds vortices. For comparison, at `Re = 32` it stays straight and steady (both pictures are from a narrower 400 × 100 grid):
 
 ![Speed of the flow past a cylinder at Re = 32, showing a steady wake](docs/cylinder_re32.png)
 
 ### Result
 
-| Quantity | Value |
-|---|---|
-| Reynolds number, `Re = U D / nu` | 100 |
-| Shedding period, `T` | 1022 time steps |
-| Strouhal number, `St = D / (U T)` | 0.196 |
+At `Re = U D / nu = 100`, for two channel heights:
 
-Published values for a cylinder in open flow at this `Re` are about 0.16 to 0.17. The value here is probably higher because the disc blocks about a fifth of the channel height, which squeezes the flow past it.
+| Quantity | 400 × 200 grid (current code) | 400 × 100 grid |
+|---|---|---|
+| Disc diameter as a share of channel height | about 1/10 | about 1/5 |
+| Shedding period, `T` (time steps) | 1150 | 1022 |
+| Strouhal number, `St = D / (U T)` | 0.174 | 0.196 |
+
+Published values for a cylinder in open flow at this `Re` are about 0.16 to 0.17. Doubling the channel height brought `St` much closer to that range, which suggests that the narrow channel was squeezing the flow past the disc and speeding up the shedding.
 
 ### Run it
 
@@ -105,7 +107,7 @@ All values are in lattice units.
 
 | Setting | Cylinder | Cavity |
 |---|---|---|
-| Grid (`nx` × `ny`) | 400 × 100 | 64 × 64, including the walls |
+| Grid (`nx` × `ny`) | 400 × 200 | 64 × 64, including the walls |
 | Relaxation time (`tau`) | 0.56 | 0.686 |
 | Driving velocity | 0.1 (inflow) | 0.1 (lid) |
 | Time steps | 20000 | 10000 |
