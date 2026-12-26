@@ -8,6 +8,7 @@ module stream_mod
         1.0_dp/9.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp]
     integer, parameter :: nx = 64
     integer, parameter :: ny = 64
+    real(dp), parameter :: tau = 0.686_dp
         
     contains
 
@@ -33,8 +34,7 @@ module stream_mod
 
     subroutine collide(f)
         real(dp), intent(inout) :: f(9)
-        real(dp) :: rho, ux, uy, feq(9), tau
-        tau = 1.0_dp
+        real(dp) :: rho, ux, uy, feq(9)
         rho = sum(f)
         ux = sum(cx*f) / rho
         uy = sum(cy*f) / rho
@@ -70,9 +70,12 @@ program stream
     use , intrinsic :: iso_fortran_env, only: dp => real64
     implicit none
     real(dp) :: f(9,nx,ny)
-    real(dp) :: rho, ux, uy
+    real(dp) :: rho, ux, uy, rho_wall, u_lid
     integer :: i,j,direction,step,total_steps,unit
-    total_steps = 5000
+    total_steps = 10000
+    rho_wall = 1.0_dp
+    u_lid = 0.1_dp
+
     do direction = 1, 9
         f(direction,:,:) = w(direction)
     end do
@@ -83,7 +86,7 @@ program stream
             do j = 1, ny
                 if(i == 1 .or. i == nx .or. j == 1 .or. j == ny) then
                     if(j == ny) then
-                        call lid(f(:,i,j), 1.0_dp, 0.1_dp)
+                        call lid(f(:,i,j), rho_wall, u_lid)
                     else
                         call bounceback(f(:,i,j))
                     end if
