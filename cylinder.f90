@@ -64,8 +64,9 @@ program cylinder
     real(dp) :: f(9,nx,ny)
     real(dp) :: feq(9),temp(9)
     real(dp) :: St,T
-    real(dp) :: rho, ux, uy, uy_prev1,uy_prev2
+    real(dp) :: rho, ux, uy, uy_prev1,uy_prev2, u_out, v_out
     logical :: solid(nx,ny)
+    character(len=50) :: filename
     total_steps = 20000
     ux = 0.1_dp
     uy = 0.0_dp
@@ -78,14 +79,14 @@ program cylinder
     uy_prev2 = 0.0_dp
     do i = 1, nx
         do j = 1, ny
-            solid(i,j) = (i-104)**2 + (j-40)**2 <= 10**2
+            solid(i,j) = (i-104)**2 + (j-100)**2 <= 10**2
         end do
     end do
     call equilibrium(rho, ux, 0.02_dp, temp)
     call equilibrium(rho, ux, uy, feq)
     do i = 1, nx
         do j = 1, ny
-            if (i >= 120 .and. i <= 140 .and. j >= 30 .and. j <= 50)  then
+            if (i >= 120 .and. i <= 140 .and. j >= 90 .and. j <= 110)  then
                 f(:,i,j) = temp
             else
                 f(:,i,j) = feq
@@ -110,11 +111,11 @@ program cylinder
         if(step>=10000 .and. mod(step,100) == 0) then
             uy_prev2 = uy_prev1
             uy_prev1 = uy
-            uy = sum(cy * f(:,164,40)) / sum(f(:,164,40))
+            uy = sum(cy * f(:,164,100)) / sum(f(:,164,100))
             if(uy_prev1>uy_prev2 .and. uy_prev1>uy) then
                 print *, "Flow has reached peak."
                 print *, "Step: ", step - 100
-                print *, "Velocity at (164,40): ", uy_prev1
+                print *, "Velocity at (164,100): ", uy_prev1
                 if(n_gaps /= 0) then
                     step_gap = abs(step - step_prev)
                 end if
@@ -122,6 +123,25 @@ program cylinder
                 T = T + step_gap
                 n_gaps = n_gaps + 1
             end if
+        end if
+        if(step>10000 .and. mod(step,100) == 0) then
+            write(filename, '(A,I5.5,A)') 'frames/velocity_', step, '.dat'
+            open(newunit=unit, file=filename, status='replace')
+            do j = 1, ny
+                do i = 1, nx
+                    rho = sum(f(:,i,j))
+                    if(solid(i,j)) then
+                        u_out = 0.0_dp
+                        v_out = 0.0_dp
+                    else
+                        u_out = sum(cx*f(:,i,j)) / rho
+                        v_out = sum(cy*f(:,i,j)) / rho
+                    end if
+                    write(unit,*) i, j, u_out, v_out
+                end do
+                write(unit,*) ''
+            end do
+            close(unit)
         end if
     end do
     n_gaps = n_gaps - 1

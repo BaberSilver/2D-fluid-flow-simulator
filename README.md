@@ -9,9 +9,15 @@ It runs two classic test cases:
 
 ## Flow past a cylinder
 
+![Animation of vortex shedding behind a cylinder at Re = 100](docs/vortex.gif)
+
+At `Re = 100` the wake is unsteady and sheds vortices. The animation shows the flow speed from step 10100 to step 20000 on the 400 × 200 grid.
+
+The still pictures below come from an earlier, narrower 400 × 100 grid. At `Re = 100` the vortex street is visible:
+
 ![Speed of the flow past a cylinder at Re = 100, showing a vortex street](docs/cylinder_re100.png)
 
-At `Re = 100` the wake is unsteady and sheds vortices. For comparison, at `Re = 32` it stays straight and steady (both pictures are from a narrower 400 × 100 grid):
+At `Re = 32` the wake stays straight and steady:
 
 ![Speed of the flow past a cylinder at Re = 32, showing a steady wake](docs/cylinder_re32.png)
 
@@ -30,9 +36,12 @@ Published values for a cylinder in open flow at this `Re` are about 0.16 to 0.17
 ### Run it
 
 ```bash
+mkdir -p frames
 gfortran -O3 cylinder.f90 -o cylinder
 ./cylinder
 ```
+
+The `frames/` folder must exist before the run. The program saves 100 snapshots there, about 600 MB in total.
 
 This runs 20000 time steps, which takes several minutes. While running, it prints each peak it finds in the sideways velocity behind the disc, then the average period and the Strouhal number.
 
@@ -52,6 +61,16 @@ Start `gnuplot` in the project folder, then:
 ```
 set size ratio -1
 plot 'velocity.dat' using 1:2:(sqrt($3**2+$4**2)) with image
+```
+
+### Make the animation
+
+After a run, turn the snapshots into images and then into a video:
+
+```bash
+gnuplot animate.gp
+ffmpeg -framerate 20 -i frames/img_%03d.png -pix_fmt yuv420p docs/vortex.mp4
+ffmpeg -i docs/vortex.mp4 -vf scale=800:-1 docs/vortex.gif
 ```
 
 ## Lid-driven cavity
@@ -99,8 +118,9 @@ plot 'velocity.dat' every 3:3 using 1:2:($3*40):($4*40) with vectors
 
 - `gfortran`
 - `gnuplot` (only for plotting)
+- `ffmpeg` (only for the animation)
 
-## Output file
+## Output files
 
 Both programs write the final velocity field to `velocity.dat`, so each run overwrites the last. Each line holds one cell, with a blank line between rows:
 
@@ -108,7 +128,7 @@ Both programs write the final velocity field to `velocity.dat`, so each run over
 i  j  ux  uy
 ```
 
-The cylinder writes every cell, with zero velocity inside the disc. The cavity writes the fluid cells only.
+The cylinder writes every cell, with zero velocity inside the disc. The cavity writes the fluid cells only. The cylinder's snapshots, `frames/velocity_NNNNN.dat`, use the same format, where `NNNNN` is the time step.
 
 ## Settings
 
@@ -121,7 +141,7 @@ All values are in lattice units.
 | Driving velocity | 0.1 (inflow) | 0.1 (lid) |
 | Time steps | 20000 | 10000 |
 
-The cylinder has its centre at (104, 40) and a radius of 10. `D = 20` is used in the calculations.
+The cylinder has its centre at (104, 100) and a radius of 10. `D = 20` is used in the calculations.
 
 ## How it works
 
