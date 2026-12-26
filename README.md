@@ -7,6 +7,8 @@ It runs two classic test cases:
 - **Flow past a cylinder** ([cylinder.f90](cylinder.f90)): vortices peel off alternately behind a disc, forming a von Kármán vortex street.
 - **Lid-driven cavity** ([stream.f90](stream.f90)): a sliding lid stirs the fluid in a closed square box.
 
+Both simulations share the lattice Boltzmann code in [lbm.f90](lbm.f90). It must come first in the build commands, because the programs use its module.
+
 ## Flow past a cylinder
 
 ![Animation of vortex shedding behind a cylinder at Re = 100](docs/vortex.gif)
@@ -37,7 +39,7 @@ Published values for a cylinder in open flow at this `Re` are about 0.16 to 0.17
 
 ```bash
 mkdir -p frames
-gfortran -O3 cylinder.f90 -o cylinder
+gfortran -O3 lbm.f90 cylinder.f90 -o cylinder
 ./cylinder
 ```
 
@@ -48,7 +50,7 @@ This runs 20000 time steps, which takes several minutes. While running, it print
 To run the collision step on several threads with OpenMP:
 
 ```bash
-gfortran -O3 -fopenmp cylinder.f90 -o cylinder
+gfortran -O3 -fopenmp lbm.f90 cylinder.f90 -o cylinder
 OMP_NUM_THREADS=2 ./cylinder
 ```
 
@@ -99,7 +101,7 @@ This compares one point of the profile, not the whole of it.
 ### Run it
 
 ```bash
-gfortran -O3 stream.f90 -o stream
+gfortran -O3 lbm.f90 stream.f90 -o stream
 ./stream
 ```
 
