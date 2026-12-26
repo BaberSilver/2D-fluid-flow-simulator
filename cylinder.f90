@@ -1,4 +1,4 @@
-module stream_mod
+module cylinder_mod
     use , intrinsic :: iso_fortran_env, only: dp => real64
     implicit none
     integer, parameter :: cx(9) = [0,  1, 0, -1, 0, 1, -1, -1, 1]
@@ -7,9 +7,11 @@ module stream_mod
     real(dp), parameter :: w(9) = [4.0_dp/9.0_dp, 1.0_dp/9.0_dp, 1.0_dp/9.0_dp, 1.0_dp/9.0_dp,&
         1.0_dp/9.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp, 1.0_dp/36.0_dp]
     integer, parameter :: nx = 400
-    integer, parameter :: ny = 100
-    real(dp), parameter :: tau = 0.686_dp
-        
+    integer, parameter :: ny = 200
+    real(dp), parameter :: tau = 0.56_dp
+    real(dp), parameter :: D = 20.0_dp
+    real(dp), parameter :: U = 0.1_dp
+    
     contains
 
     subroutine streamall(f)
@@ -53,34 +55,44 @@ module stream_mod
         end do
     end subroutine bounceback
 
-end module stream_mod
-program stream
-    use stream_mod
+end module cylinder_mod
+program cylinder
+    use cylinder_mod
     use , intrinsic :: iso_fortran_env, only: dp => real64
     implicit none
+    integer :: i,j ,step,total_steps,step_gap,step_prev,unit,n_gaps
     real(dp) :: f(9,nx,ny)
-    real(dp) :: feq(9)
-    real(dp) :: rho, ux, uy
-    integer :: i,j,step,total_steps,unit
+    real(dp) :: feq(9),temp(9)
+    real(dp) :: St,T
+    real(dp) :: rho, ux, uy, uy_prev1,uy_prev2
     logical :: solid(nx,ny)
-    total_steps = 5000
+    total_steps = 20000
     ux = 0.1_dp
     uy = 0.0_dp
+    rho = 1.0_dp
+    T = 0.0_dp
+    n_gaps = 0
+    step_gap = 0
+    step_prev = 0
+    uy_prev1 = 0.0_dp
+    uy_prev2 = 0.0_dp
     do i = 1, nx
         do j = 1, ny
-            solid(i,j) = (i-100)**2 + (j-50)**2 <= 10**2
+            solid(i,j) = (i-104)**2 + (j-40)**2 <= 10**2
+        end do
+    end do
+    call equilibrium(rho, ux, 0.02_dp, temp)
+    call equilibrium(rho, ux, uy, feq)
+    do i = 1, nx
+        do j = 1, ny
+            if (i >= 120 .and. i <= 140 .and. j >= 30 .and. j <= 50)  then
+                f(:,i,j) = temp
+            else
+                f(:,i,j) = feq
+            end if
         end do
     end do
 
-    call equilibrium(1.0_dp, ux, uy, feq)
-    do i = 1, nx
-        do j = 1, ny
-            f(:,i,j) = feq
-        end do
-    end do
-
-    print *,sum(f)
-    print *,""
     do step = 1, total_steps
         call streamall(f)
         !$omp parallel do private(i,j)
@@ -95,8 +107,30 @@ program stream
             f(:,1,j) = feq
             f(:,nx,j) = f(:,nx-1,j)
         end do
+        if(step>=10000 .and. mod(step,100) == 0) then
+            uy_prev2 = uy_prev1
+            uy_prev1 = uy
+            uy = sum(cy * f(:,164,40)) / sum(f(:,164,40))
+            if(uy_prev1>uy_prev2 .and. uy_prev1>uy) then
+                print *, "Flow has reached peak."
+                print *, "Step: ", step - 100
+                print *, "Velocity at (164,40): ", uy_prev1
+                if(n_gaps /= 0) then
+                    step_gap = abs(step - step_prev)
+                end if
+                step_prev = step
+                T = T + step_gap
+                n_gaps = n_gaps + 1
+            end if
+        end if
     end do
-    print *,sum(f)
+    n_gaps = n_gaps - 1
+    if (n_gaps > 0) then
+        T = T / n_gaps
+        St = D / (U * T)
+    end if
+    print *, "Average period: ", T
+    print *, "Strouhal number: ", St
     open(newunit=unit, file='velocity.dat', status='replace')
     do j = 1, ny
         do i = 1, nx
@@ -113,4 +147,4 @@ program stream
         write(unit,*) ''
     end do
     close(unit)
-end program stream
+end program cylinder
